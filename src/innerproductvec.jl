@@ -134,4 +134,4 @@ function VectorInterface.inner(v::InnerProductVec{F}, w::InnerProductVec{F}) whe
     return v.dotf(v.vec, w.vec)
 end
 
-VectorInterface.norm(v::InnerProductVec) = sqrt(real(inner(v, v)))
+VectorInterface.innernorm(v::InnerProductVec) = sqrt(real(inner(v, v)))

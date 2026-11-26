@@ -102,7 +102,7 @@ function lssolve(
         f, b, λ::Real = 0;
         rtol::Real = KrylovDefaults.tol[],
         atol::Real = KrylovDefaults.tol[],
-        tol::Real = max(atol, rtol * norm(b)),
+        tol::Real = max(atol, rtol * innernorm(b)),
         kwargs...
     )
     alg = LSMR(; tol = tol, kwargs...)

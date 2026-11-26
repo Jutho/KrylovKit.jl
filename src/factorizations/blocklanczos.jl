@@ -34,7 +34,7 @@ Base.@propagate_inbounds function Base.setindex!(
     return b₁
 end
 
-LinearAlgebra.norm(b::Block) = norm(b.vec)
+VectorInterface.innernorm(b::Block) = innernorm(b.vec)
 
 apply(f, block::Block) = Block(map(Base.Fix1(apply, f), block.vec))
 
@@ -150,7 +150,7 @@ function BlockLanczosIterator(
         F, T,
         O <: Orthogonalizer,
     }
-    norm(x₀) < qr_tol && @error "initial vector should not have norm zero"
+    innernorm(x₀) < qr_tol && @error "initial vector should not have norm zero"
     orth != ModifiedGramSchmidt2() &&
         @error "BlockLanczosIterator only supports ModifiedGramSchmidt2 orthogonalizer"
     return BlockLanczosIterator{F, T, O, typeof(qr_tol)}(operator, x₀, maxdim, orth, qr_tol)
@@ -165,7 +165,7 @@ function initialize(
     A = iter.operator
 
     # Some overhead to determine the proper types for the rest of the computation
-    β₀ = norm(X₀)
+    β₀ = innernorm(X₀)
     iszero(β₀) && throw(ArgumentError("initial vector should not have norm zero"))
     x₀ = X₀[1]
     Ax₀ = apply(A, x₀) # one extra application of the operator: can be avoided but is it worth it?
@@ -190,7 +190,7 @@ function initialize(
             AX₁[j] = add!!(AX₁[j], X₁[i], -M₁[i, j])
         end
     end
-    norm_R = norm(AX₁)
+    norm_R = innernorm(AX₁)
     if verbosity > EACHITERATION_LEVEL
         @info "BlockLanczos initiation at dimension $bs: subspace normres = $(normres2string(norm_R))"
     end
@@ -229,7 +229,7 @@ function expand!(
         1:bs_next
     )
     state.R.vec[1:bs_next] = Rnext.vec
-    state.norm_R = norm(Rnext)
+    state.norm_R = innernorm(Rnext)
     state.k += bs_next
     state.R_size = bs_next
 
@@ -318,8 +318,8 @@ function block_qr!(block::Block, tol::Real)
     remaining = collect(1:n)
     good_idx = Int[]
     while !isempty(remaining)
-        j = popat!(remaining, argmax([norm(block[l]) for l in remaining]))
-        β = norm(block[j])
+        j = popat!(remaining, argmax([innernorm(block[l]) for l in remaining]))
+        β = innernorm(block[j])
         if tol < β < 100 * tol # DGKS reorthogonalization
             is_drift = true
             for (s, i) in enumerate(good_idx)
@@ -327,7 +327,7 @@ function block_qr!(block::Block, tol::Real)
                 R[s, j] += δ
                 block[j] = add!!(block[j], block[i], -δ)
             end
-            β = norm(block[j])
+            β = innernorm(block[j])
         end
         if β < tol
             block[j] = zerovector!!(block[j])

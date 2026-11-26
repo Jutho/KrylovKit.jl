@@ -105,7 +105,7 @@ function expintegrator(A, t::Number, u::Tuple, alg::Union{Lanczos, Arnoldi})
 
     # process initial vector and determine result type
     u₀ = first(u)
-    β₀ = norm(u₀)
+    β₀ = innernorm(u₀)
     Au₀ = apply(A, u₀) # used to determine return type
     numops = 1
     T = promote_type(typeof(t), (typeof.(inner.(u, (Au₀,))))...)
@@ -157,7 +157,7 @@ function expintegrator(A, t::Number, u::Tuple, alg::Union{Lanczos, Arnoldi})
         end
     end
     v = zerovector(w₀)
-    β = norm(w[p + 1])
+    β = innernorm(w[p + 1])
     if β < η && p == 1
         if alg.verbosity >= STARTSTOP_LEVEL
             @info "expintegrate finished after 0 iterations, converged to fixed point up to error = $(normres2string(β))"
@@ -295,7 +295,7 @@ function expintegrator(A, t::Number, u::Tuple, alg::Union{Lanczos, Arnoldi})
                     lfac *= l + 1
                 end
             end
-            β = norm(w[p + 1])
+            β = innernorm(w[p + 1])
             if β < η && p == 1 # w₀ is fixed point of ODE
                 if alg.verbosity >= STARTSTOP_LEVEL
                     @info "expintegrate finished after $numiter iterations, converged to fixed point up to error = $(normres2string(totalerr))"

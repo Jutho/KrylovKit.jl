@@ -5,13 +5,13 @@ function lssolve(operator, b, alg::LSMR, λ_::Real = 0)
     T = typeof(inner(v₀, v₀) / inner(u₀, u₀))
     u = scale(u₀, one(T))
     v = scale(v₀, one(T))
-    β = norm(u)
+    β = innernorm(u)
     S = typeof(β)
     tol::S = alg.tol
 
     # Check for early return, before normalising: ‖Aᴴb‖ = α * β vanishes whenever
     # `b` or `Aᴴb` does, and then `x = 0` solves the (damped) least-squares problem
-    absζ̄ = norm(v)
+    absζ̄ = innernorm(v)
     if absζ̄ <= tol
         if alg.verbosity > STARTSTOP_LEVEL
             @info """LSMR lssolve converged without any iterations:
@@ -27,7 +27,7 @@ function lssolve(operator, b, alg::LSMR, λ_::Real = 0)
 
     u = scale!!(u, 1 / β)
     v = scale!!(v, 1 / β)
-    α = norm(v)
+    α = innernorm(v)
     v = scale!!(v, 1 / α)
 
     V = OrthonormalBasis([v])
@@ -69,7 +69,7 @@ function lssolve(operator, b, alg::LSMR, λ_::Real = 0)
 
         # βₖ₊₁ uₖ₊₁ = A vₖ - αₖ uₖ₊₁
         u = add!!(Av, u, -α)
-        β = norm(u)
+        β = innernorm(u)
         if β > tol
             u = scale!!(u, 1 / β)
             # αₖ₊₁ vₖ₊₁ = Aᴴ uₖ₊₁ - βₖ₊₁ vₖ
@@ -80,7 +80,7 @@ function lssolve(operator, b, alg::LSMR, λ_::Real = 0)
                 v, = orthogonalize!!(v, V, view(Vv, 1:min(K, numiter)), alg.orth)
             end
 
-            α = norm(v)
+            α = innernorm(v)
             if α > tol
                 v = scale!!(v, 1 / α)
                 # add new vector to subspace at position numiter+1
@@ -129,8 +129,8 @@ function lssolve(operator, b, alg::LSMR, λ_::Real = 0)
         if absζ̄ <= tol
             if alg.verbosity >= STARTSTOP_LEVEL
                 @info """LSMR lssolve converged at iteration $numiter:
-                * ‖ b - A x ‖ = $(normres2string(norm(r)))
-                * ‖ x ‖ = $(normres2string(norm(x)))
+                * ‖ b - A x ‖ = $(normres2string(innernorm(r)))
+                * ‖ x ‖ = $(normres2string(innernorm(x)))
                 * ‖ Aᴴ(b - A x) - λ^2 x ‖ = $(normres2string(absζ̄))
                 * number of operations = $numops"""
             end
@@ -139,8 +139,8 @@ function lssolve(operator, b, alg::LSMR, λ_::Real = 0)
         if numiter >= maxiter
             if alg.verbosity >= WARN_LEVEL
                 @warn """LSMR lssolve finished without converging after $numiter iterations:
-                * ‖ b - A x ‖ = $(normres2string(norm(r)))
-                * ‖ x ‖ = $(normres2string(norm(x)))
+                * ‖ b - A x ‖ = $(normres2string(innernorm(r)))
+                * ‖ x ‖ = $(normres2string(innernorm(x)))
                 * ‖ Aᴴ(b - A x) - λ^2 x ‖ = $(normres2string(absζ̄))
                 * number of operations = $numops"""
             end

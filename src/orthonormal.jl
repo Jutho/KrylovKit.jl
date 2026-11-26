@@ -400,13 +400,13 @@ end
 function orthogonalize!!(
         v::T, b::OrthonormalBasis{T}, x::AbstractVector, alg::ClassicalGramSchmidtIR
     ) where {T}
-    nold = norm(v)
+    nold = innernorm(v)
     (v, x) = orthogonalize!!(v, b, x, ClassicalGramSchmidt())
-    nnew = norm(v)
+    nnew = innernorm(v)
     while eps(one(nnew)) < nnew < alg.η * nold
         nold = nnew
         (v, x) = reorthogonalize!!(v, b, x, ClassicalGramSchmidt())
-        nnew = norm(v)
+        nnew = innernorm(v)
     end
     return (v, x)
 end
@@ -440,13 +440,13 @@ end
 function orthogonalize!!(
         v::T, b::OrthonormalBasis{T}, x::AbstractVector, alg::ModifiedGramSchmidtIR
     ) where {T}
-    nold = norm(v)
+    nold = innernorm(v)
     (v, x) = orthogonalize!!(v, b, x, ModifiedGramSchmidt())
-    nnew = norm(v)
+    nnew = innernorm(v)
     while eps(one(nnew)) < nnew < alg.η * nold
         nold = nnew
         (v, x) = reorthogonalize!!(v, b, x, ModifiedGramSchmidt())
-        nnew = norm(v)
+        nnew = innernorm(v)
     end
     return (v, x)
 end
@@ -474,16 +474,16 @@ end
 function _orthogonalize!!(
         v::T, q::T, alg::Union{ClassicalGramSchmidtIR, ModifiedGramSchmidtIR}
     ) where {T}
-    nold = norm(v)
+    nold = innernorm(v)
     s = inner(q, v)
     v = add!!(v, q, -s)
-    nnew = norm(v)
+    nnew = innernorm(v)
     while eps(one(nnew)) < nnew < alg.η * nold
         nold = nnew
         ds = inner(q, v)
         v = add!!(v, q, -ds)
         s += ds
-        nnew = norm(v)
+        nnew = innernorm(v)
     end
     return (v, s)
 end
@@ -521,7 +521,7 @@ orthonormalize(v, args...) = orthonormalize!!(scale(v, VectorInterface.One()), a
 
 function orthonormalize!!(v, args...)
     out = orthogonalize!!(v, args...) # out[1] === v
-    β = norm(v)
+    β = innernorm(v)
     v = scale!!(v, inv(β))
     return tuple(v, β, Base.tail(out)...)
 end

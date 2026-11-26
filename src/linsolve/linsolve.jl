@@ -129,7 +129,7 @@ function linselector(
         maxiter::Int = KrylovDefaults.maxiter[],
         rtol::Real = KrylovDefaults.tol[],
         atol::Real = KrylovDefaults.tol[],
-        tol::Real = max(atol, rtol * norm(b)),
+        tol::Real = max(atol, rtol * innernorm(b)),
         orth = KrylovDefaults.orth,
         verbosity::Int = KrylovDefaults.verbosity[]
     )
@@ -158,7 +158,7 @@ function linselector(
         maxiter::Int = KrylovDefaults.maxiter[],
         rtol::Real = KrylovDefaults.tol[],
         atol::Real = KrylovDefaults.tol[],
-        tol::Real = max(atol, rtol * norm(b)),
+        tol::Real = max(atol, rtol * innernorm(b)),
         orth = KrylovDefaults.orth,
         verbosity::Int = KrylovDefaults.verbosity[]
     )

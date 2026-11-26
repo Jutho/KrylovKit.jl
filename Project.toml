@@ -46,5 +46,8 @@ Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 TestExtras = "5ed8adda-3752-4e41-b88a-e8b09835ee3a"
 Zygote = "e88e6eb3-aa80-5325-afca-941959d7151f"
 
+[sources]
+VectorInterface = {path = "/home/kshyatt/.julia/dev/VectorInterface"}
+
 [targets]
 test = ["Test", "Aqua", "Logging", "TestExtras", "ChainRulesTestUtils", "ChainRulesCore", "FiniteDifferences", "Zygote", "SparseArrays", "StableRNGs"]

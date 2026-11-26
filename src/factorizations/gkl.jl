@@ -183,10 +183,10 @@ end
 function initialize(iter::GKLIterator; verbosity::Int = KrylovDefaults.verbosity[])
     # initialize without using eltype
     u₀ = iter.u₀
-    β₀ = norm(u₀)
+    β₀ = innernorm(u₀)
     iszero(β₀) && throw(ArgumentError("initial vector should not have norm zero"))
     v₀ = apply_adjoint(iter.operator, u₀)
-    α = norm(v₀) / β₀
+    α = innernorm(v₀) / β₀
     Av₀ = apply_normal(iter.operator, v₀) # apply operator
     α² = inner(u₀, Av₀) / β₀^2
     α² ≈ α * α || throw(ArgumentError("operator and its adjoint are not compatible"))
@@ -201,7 +201,7 @@ function initialize(iter::GKLIterator; verbosity::Int = KrylovDefaults.verbosity
         r = scale!!(zerovector(u), Av₀, 1 / (α * β₀))
     end
     r = add!!(r, u, -α)
-    β = norm(r)
+    β = innernorm(r)
 
     U = OrthonormalBasis([u])
     V = OrthonormalBasis([v])
@@ -225,13 +225,13 @@ function initialize!(
     αs = empty!(state.αs)
     βs = empty!(state.βs)
 
-    u = scale!!(U[1], iter.u₀, 1 / norm(iter.u₀))
+    u = scale!!(U[1], iter.u₀, 1 / innernorm(iter.u₀))
     v = apply_adjoint(iter.operator, u)
-    α = norm(v)
+    α = innernorm(v)
     v = scale!!(v, inv(α))
     r = apply_normal(iter.operator, v)
     r = add!!(r, u, -α)
-    β = norm(r)
+    β = innernorm(r)
 
     state.k = 1
     push!(V, v)
@@ -297,12 +297,12 @@ function gklrecurrence(
     u = U[end]
     v = apply_adjoint(operator, u)
     v = add!!(v, V[end], -β)
-    α = norm(v)
+    α = innernorm(v)
     v = scale!!(v, inv(α))
 
     r = apply_normal(operator, v)
     r = add!!(r, u, -α)
-    β = norm(r)
+    β = innernorm(r)
     return v, r, α, β
 end
 function gklrecurrence(
@@ -312,13 +312,13 @@ function gklrecurrence(
     v = apply_adjoint(operator, u)
     v = add!!(v, V[end], -β)
     v, = orthogonalize!!(v, V, ClassicalGramSchmidt())
-    α = norm(v)
+    α = innernorm(v)
     v = scale!!(v, inv(α))
 
     r = apply_normal(operator, v)
     r = add!!(r, u, -α)
     r, = orthogonalize!!(r, U, ClassicalGramSchmidt())
-    β = norm(r)
+    β = innernorm(r)
     return v, r, α, β
 end
 function gklrecurrence(
@@ -333,7 +333,7 @@ function gklrecurrence(
         # my experiments show that this does make a significant difference
         v, = orthogonalize!!(v, q, ModifiedGramSchmidt())
     end
-    α = norm(v)
+    α = innernorm(v)
     v = scale!!(v, inv(α))
 
     r = apply_normal(operator, v)
@@ -341,7 +341,7 @@ function gklrecurrence(
     for q in U
         r, = orthogonalize!!(r, q, ModifiedGramSchmidt())
     end
-    β = norm(r)
+    β = innernorm(r)
     return v, r, α, β
 end
 function gklrecurrence(
@@ -350,23 +350,23 @@ function gklrecurrence(
     u = U[end]
     v = apply_adjoint(operator, u)
     v = add!!(v, V[end], -β)
-    α = norm(v)
+    α = innernorm(v)
     nold = sqrt(abs2(α) + abs2(β))
     while α < orth.η * nold
         nold = α
         v, = orthogonalize!!(v, V, ClassicalGramSchmidt())
-        α = norm(v)
+        α = innernorm(v)
     end
     v = scale!!(v, inv(α))
 
     r = apply_normal(operator, v)
     r = add!!(r, u, -α)
-    β = norm(r)
+    β = innernorm(r)
     nold = sqrt(abs2(α) + abs2(β))
     while eps(one(β)) < β < orth.η * nold
         nold = β
         r, = orthogonalize!!(r, U, ClassicalGramSchmidt())
-        β = norm(r)
+        β = innernorm(r)
     end
 
     return v, r, α, β
@@ -377,27 +377,27 @@ function gklrecurrence(
     u = U[end]
     v = apply_adjoint(operator, u)
     v = add!!(v, V[end], -β)
-    α = norm(v)
+    α = innernorm(v)
     nold = sqrt(abs2(α) + abs2(β))
     while eps(one(α)) < α < orth.η * nold
         nold = α
         for q in V
             v, = orthogonalize!!(v, q, ModifiedGramSchmidt())
         end
-        α = norm(v)
+        α = innernorm(v)
     end
     v = scale!!(v, inv(α))
 
     r = apply_normal(operator, v)
     r = add!!(r, u, -α)
-    β = norm(r)
+    β = innernorm(r)
     nold = sqrt(abs2(α) + abs2(β))
     while eps(one(β)) < β < orth.η * nold
         nold = β
         for q in U
             r, = orthogonalize!!(r, q, ModifiedGramSchmidt())
         end
-        β = norm(r)
+        β = innernorm(r)
     end
 
     return v, r, α, β

@@ -170,12 +170,12 @@ function bieigsolve(f, v₀, w₀, howmany::Int, which::Selector, alg::BiArnoldi
     vectorsS = [V * v for v in cols(VS)]
     hᴴVS = map(Base.Fix1(dot, h[1:howmany′]), cols(vecsS))
     residualsS = [scale(rV, s) for s in hᴴVS]
-    normresidualsS = map(Base.Fix1(*, norm(rV)) ∘ abs, hᴴVS)
+    normresidualsS = map(Base.Fix1(*, innernorm(rV)) ∘ abs, hᴴVS)
     VT = view(Z, :, 1:howmany′) * vecsT
     vectorsT = [W * v for v in cols(VT)]
     kᴴVT = map(Base.Fix1(dot, k[1:howmany′]), cols(vecsT))
     residualsT = [scale(rW, s) for s in kᴴVT]
-    normresidualsT = map(Base.Fix1(*, norm(rW)) ∘ abs, kᴴVT)
+    normresidualsT = map(Base.Fix1(*, innernorm(rW)) ∘ abs, kᴴVT)
 
     if (converged < howmany) && alg.verbosity >= WARN_LEVEL
         @warn """BiArnoldi eigsolve stopped without convergence after $numiter iterations:
@@ -294,8 +294,8 @@ function _bischursolve(f, v₀, w₀, howmany::Int, which::Selector, alg::BiArno
                 rW = add!!(rW, W[i], -M⁻ᴴVᴴw[i]) # w̃ℓ₊₁
             end
 
-            βrV = norm(rV) # || ṽℓ₊₁ ||
-            βrW = norm(rW) # || w̃ℓ₊₁ ||
+            βrV = innernorm(rV) # || ṽℓ₊₁ ||
+            βrW = innernorm(rW) # || w̃ℓ₊₁ ||
 
             # Step 5 - Compute dense schur factorization
             S, Q, valuesH = hschur!(H, Q)
@@ -408,8 +408,8 @@ function _bischursolve(f, v₀, w₀, howmany::Int, which::Selector, alg::BiArno
             end
 
             # normalize the new residuals and absorb norm in h and k
-            βrV = norm(rV)
-            βrW = norm(rW)
+            βrV = innernorm(rV)
+            βrW = innernorm(rW)
             rV = scale!!(rV, 1 / βrV) # v̂ₖ₊₁
             rW = scale!!(rW, 1 / βrW) # ŵₖ₊₁
             h .*= βrV

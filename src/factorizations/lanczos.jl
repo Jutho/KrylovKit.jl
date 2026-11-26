@@ -180,7 +180,7 @@ end
 function initialize(iter::LanczosIterator; verbosity::Int = KrylovDefaults.verbosity[])
     # initialize without using eltype
     x₀ = iter.x₀
-    β₀ = norm(x₀)
+    β₀ = innernorm(x₀)
     iszero(β₀) && throw(ArgumentError("initial vector should not have norm zero"))
     Ax₀ = apply(iter.operator, x₀)
     α = inner(x₀, Ax₀) / (β₀ * β₀)
@@ -193,22 +193,22 @@ function initialize(iter::LanczosIterator; verbosity::Int = KrylovDefaults.verbo
     else
         r = scale!!(Ax₀, 1 / β₀)
     end
-    βold = norm(r)
+    βold = innernorm(r)
     r = add!!(r, v, -α) # should we use real(α) here?
-    β = norm(r)
+    β = innernorm(r)
     # possibly reorthogonalize
     if iter.orth isa Union{ClassicalGramSchmidt2, ModifiedGramSchmidt2}
         dα = inner(v, r)
         α += dα
         r = add!!(r, v, -dα) # should we use real(dα) here?
-        β = norm(r)
+        β = innernorm(r)
     elseif iter.orth isa Union{ClassicalGramSchmidtIR, ModifiedGramSchmidtIR}
         while eps(one(β)) < β < iter.orth.η * βold
             βold = β
             dα = inner(v, r)
             α += dα
             r = add!!(r, v, -dα) # should we use real(dα) here?
-            β = norm(r)
+            β = innernorm(r)
         end
     end
     verbosity >= WARN_LEVEL && warn_nonhermitian(α, zero(β), β)
@@ -232,10 +232,10 @@ function initialize!(
     αs = empty!(state.αs)
     βs = empty!(state.βs)
 
-    V[1] = scale!!(V[1], x₀, 1 / norm(x₀))
+    V[1] = scale!!(V[1], x₀, 1 / innernorm(x₀))
     w = apply(iter.operator, V[1])
     r, α = orthogonalize!!(w, V[1], iter.orth)
-    β = norm(r)
+    β = innernorm(r)
     verbosity >= WARN_LEVEL && warn_nonhermitian(α, zero(β), β)
 
     state.k = 1
@@ -298,7 +298,7 @@ function lanczosrecurrence(operator, V::OrthonormalBasis, β, orth::ClassicalGra
     α = inner(v, w)
     w = add!!(w, V[end - 1], -β)
     w = add!!(w, v, -α)
-    β = norm(w)
+    β = innernorm(w)
     return w, α, β
 end
 function lanczosrecurrence(operator, V::OrthonormalBasis, β, orth::ModifiedGramSchmidt)
@@ -307,7 +307,7 @@ function lanczosrecurrence(operator, V::OrthonormalBasis, β, orth::ModifiedGram
     w = add!!(w, V[end - 1], -β)
     α = inner(v, w)
     w = add!!(w, v, -α)
-    β = norm(w)
+    β = innernorm(w)
     return w, α, β
 end
 function lanczosrecurrence(operator, V::OrthonormalBasis, β, orth::ClassicalGramSchmidt2)
@@ -319,7 +319,7 @@ function lanczosrecurrence(operator, V::OrthonormalBasis, β, orth::ClassicalGra
 
     w, s = orthogonalize!!(w, V, ClassicalGramSchmidt())
     α += s[end]
-    β = norm(w)
+    β = innernorm(w)
     return w, α, β
 end
 function lanczosrecurrence(operator, V::OrthonormalBasis, β, orth::ModifiedGramSchmidt2)
@@ -333,7 +333,7 @@ function lanczosrecurrence(operator, V::OrthonormalBasis, β, orth::ModifiedGram
         w, s = orthogonalize!!(w, q, ModifiedGramSchmidt())
     end
     α += s
-    β = norm(w)
+    β = innernorm(w)
     return w, α, β
 end
 function lanczosrecurrence(operator, V::OrthonormalBasis, β, orth::ClassicalGramSchmidtIR)
@@ -344,13 +344,13 @@ function lanczosrecurrence(operator, V::OrthonormalBasis, β, orth::ClassicalGra
     w = add!!(w, v, -α)
 
     ab2 = abs2(α) + abs2(β)
-    β = norm(w)
+    β = innernorm(w)
     nold = sqrt(abs2(β) + ab2)
     while eps(one(β)) < β < orth.η * nold
         nold = β
         w, s = orthogonalize!!(w, V, ClassicalGramSchmidt())
         α += s[end]
-        β = norm(w)
+        β = innernorm(w)
     end
     return w, α, β
 end
@@ -361,7 +361,7 @@ function lanczosrecurrence(operator, V::OrthonormalBasis, β, orth::ModifiedGram
 
     w, α = orthogonalize!!(w, v, ModifiedGramSchmidt())
     ab2 = abs2(α) + abs2(β)
-    β = norm(w)
+    β = innernorm(w)
     nold = sqrt(abs2(β) + ab2)
     while eps(one(β)) < β < orth.η * nold
         nold = β
@@ -370,7 +370,7 @@ function lanczosrecurrence(operator, V::OrthonormalBasis, β, orth::ModifiedGram
             w, s = orthogonalize!!(w, q, ModifiedGramSchmidt())
         end
         α += s
-        β = norm(w)
+        β = innernorm(w)
     end
     return w, α, β
 end
