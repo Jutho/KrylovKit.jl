@@ -139,7 +139,7 @@ function initialize(iter::ArnoldiIterator; verbosity::Int = KrylovDefaults.verbo
     iszero(β₀) && throw(ArgumentError("initial vector should not have norm zero"))
     Ax₀ = apply(iter.operator, x₀)
     α = inner(x₀, Ax₀) / (β₀ * β₀)
-    T = typeof(α) # scalar type of the Rayleigh quotient
+    T = scalartype(α) # scalar type of the Rayleigh quotient
     # this line determines the vector type that we will henceforth use
     # vector scalar type can be different from `T`, e.g. for real inner products
     v = add!!(scale(Ax₀, zero(α)), x₀, 1 / β₀)
@@ -167,7 +167,7 @@ function initialize(iter::ArnoldiIterator; verbosity::Int = KrylovDefaults.verbo
         end
     end
     V = OrthonormalBasis([v])
-    H = T[α, β]
+    H = T[convert(scalartype(α), α), convert(scalartype(β), β)]
     if verbosity > EACHITERATION_LEVEL
         @info "Arnoldi initiation at dimension 1: subspace normres = $(normres2string(β))"
     end

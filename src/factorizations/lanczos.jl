@@ -171,7 +171,7 @@ end
 
 function warn_nonhermitian(α, β₁, β₂)
     n = hypot(α, β₁, β₂)
-    if abs(imag(α)) / n > eps(one(n))^(2 / 5)
+    if abs(imag(α)) / n > eps(one(scalartype(n)))^(2 / 5)
         @warn "ignoring imaginary component $(imag(α)) from total weight $n: operator might not be hermitian?" α β₁ β₂
     end
     return nothing
@@ -218,7 +218,7 @@ function initialize(iter::LanczosIterator; verbosity::Int = KrylovDefaults.verbo
     if verbosity > EACHITERATION_LEVEL
         @info "Lanczos initiation at dimension 1: subspace normres = $(normres2string(β))"
     end
-    return LanczosFactorization(1, V, αs, βs, r)
+    return LanczosFactorization(1, V, convert.(scalartype(αs), αs), convert.(scalartype(βs), βs), r)
 end
 function initialize!(
         iter::LanczosIterator, state::LanczosFactorization;
