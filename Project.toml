@@ -49,7 +49,7 @@ TestExtras = "5ed8adda-3752-4e41-b88a-e8b09835ee3a"
 Zygote = "e88e6eb3-aa80-5325-afca-941959d7151f"
 
 [sources]
-VectorInterface = {path = "/home/kshyatt/.julia/dev/VectorInterface"}
+VectorInterface = {url = "https://github.com/quantumkithub/vectorinterface.jl", rev = "ksh/scalar"}
 
 [targets]
 test = ["Test", "Aqua", "Logging", "TestExtras", "ChainRulesTestUtils", "ChainRulesCore", "FiniteDifferences", "Zygote", "SparseArrays", "StableRNGs", "CUDA"]

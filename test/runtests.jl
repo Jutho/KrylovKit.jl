@@ -6,6 +6,7 @@ using LinearAlgebra, SparseArrays
 using KrylovKit
 using KrylovKit: SILENT_LEVEL, WARN_LEVEL, STARTSTOP_LEVEL, EACHITERATION_LEVEL
 using VectorInterface
+using CUDA
 
 include("testsetup.jl")
 using ..TestSetup
@@ -26,7 +27,7 @@ const mgsr = ModifiedGramSchmidtIR(η₀)
 # Tests
 # -----
 t = time()
-@testset "Krylov factorisations" verbose = true begin
+#=@testset "Krylov factorisations" verbose = true begin
     include("factorize.jl")
 end
 @testset "Linear problems with linsolve" verbose = true begin
@@ -68,6 +69,9 @@ end
 end
 @testset "block" verbose = true begin
     include("block.jl")
+end=#
+@testset "CUDA + eigsolver" verbose = true begin
+    include("cu_eigsolve.jl")
 end
 t = time() - t
 

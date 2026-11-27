@@ -36,7 +36,21 @@ function Base.similar(v::InnerProductVec, (::Type{T}) = scalartype(v)) where {T}
     return InnerProductVec(similar(v.vec), v.dotf)
 end
 
+function Base.similar(v::InnerProductVec, sz)
+    return InnerProductVec(similar(v.vec, sz), v.dotf)
+end
+
+function Base.similar(v::InnerProductVec, ::Type{T}, sz) where {T}
+    return InnerProductVec(similar(v.vec, sz), v.dotf)
+end
+
+Base.collect(v::InnerProductVec) = InnerProductVec(collect(v.vec), v.dotf)
+Base.length(v::InnerProductVec) = length(v.vec)
+Base.size(v::InnerProductVec) = (length(v.vec),)
 Base.getindex(v::InnerProductVec) = v.vec
+Base.getindex(v::InnerProductVec, args...) = getindex(v.vec, args...)
+Base.view(v::InnerProductVec, args...) = view(v.vec, args...)
+Base.ndims(::Type{<:InnerProductVec}) = 1
 
 function Base.copy!(w::InnerProductVec{F}, v::InnerProductVec{F}) where {F}
     copy!(w.vec, v.vec)

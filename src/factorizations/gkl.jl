@@ -351,7 +351,7 @@ function gklrecurrence(
     v = apply_adjoint(operator, u)
     v = add!!(v, V[end], -β)
     α = innernorm(v)
-    nold = sqrt(abs2(α) + abs2(β))
+    nold = _rootsumabs2(α, β)
     while α < orth.η * nold
         nold = α
         v, = orthogonalize!!(v, V, ClassicalGramSchmidt())
@@ -362,8 +362,8 @@ function gklrecurrence(
     r = apply_normal(operator, v)
     r = add!!(r, u, -α)
     β = innernorm(r)
-    nold = sqrt(abs2(α) + abs2(β))
-    while eps(one(β)) < β < orth.η * nold
+    nold = _rootsumabs2(α, β)
+    while _ir_continue(β, nold, orth.η)
         nold = β
         r, = orthogonalize!!(r, U, ClassicalGramSchmidt())
         β = innernorm(r)
@@ -378,8 +378,8 @@ function gklrecurrence(
     v = apply_adjoint(operator, u)
     v = add!!(v, V[end], -β)
     α = innernorm(v)
-    nold = sqrt(abs2(α) + abs2(β))
-    while eps(one(α)) < α < orth.η * nold
+    nold = _rootsumabs2(α, β)
+    while _ir_continue(α, nold, orth.η)
         nold = α
         for q in V
             v, = orthogonalize!!(v, q, ModifiedGramSchmidt())
@@ -391,8 +391,8 @@ function gklrecurrence(
     r = apply_normal(operator, v)
     r = add!!(r, u, -α)
     β = innernorm(r)
-    nold = sqrt(abs2(α) + abs2(β))
-    while eps(one(β)) < β < orth.η * nold
+    nold = _rootsumabs2(α, β)
+    while _ir_continue(β, nold, orth.η)
         nold = β
         for q in U
             r, = orthogonalize!!(r, q, ModifiedGramSchmidt())

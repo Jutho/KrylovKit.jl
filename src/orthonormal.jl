@@ -366,6 +366,28 @@ end
 #     return b
 # end
 
+# Iterative-refinement test shared by the `*GramSchmidtIR` loops:
+#     eps < nnew < η * nold
+# i.e. keep reorthogonalizing while the norm is non-negligible but dropped by more than a
+# factor `η` in the last pass. Written as a single fused broadcast so that, when the norms
+# live on a device (e.g. a `Scalar` wrapping a GPU array), the whole test costs one kernel
+# and one transfer back to the host. For plain numbers the broadcast just returns a `Bool`.
+# Note that `ε` is captured as a value: a captured type would not be isbits on the GPU.
+function _ir_continue(nnew, nold, η)
+    ε = eps(real(scalartype(nnew)))
+    c = ((n, o) -> ε < n < η * o).(nnew, nold)
+    return c isa Bool ? c : only(collect(c))
+end
+
+# sqrt(|x₁|² + |x₂|² + …), the reference norm for the IR loops above, as one fused
+# broadcast (one kernel instead of one per `abs2`, `+` and `sqrt` when the inputs are
+# `Scalar`s). For plain numbers it returns a number; otherwise it re-wraps the result as a
+# `Scalar` so that it has the same type as the norms it is later compared with/replaced by.
+function _rootsumabs2(xs...)
+    r = ((ys...) -> sqrt(sum(abs2, ys))).(xs...)
+    return r isa Number ? r : Scalar(r)
+end
+
 # Orthogonalization of a vector against a given OrthonormalBasis
 orthogonalize(v, args...) = orthogonalize!!(scale(v, true), args...)
 
@@ -403,7 +425,7 @@ function orthogonalize!!(
     nold = innernorm(v)
     (v, x) = orthogonalize!!(v, b, x, ClassicalGramSchmidt())
     nnew = innernorm(v)
-    while eps(one(nnew)) < nnew < alg.η * nold
+    while _ir_continue(nnew, nold, alg.η)
         nold = nnew
         (v, x) = reorthogonalize!!(v, b, x, ClassicalGramSchmidt())
         nnew = innernorm(v)
@@ -414,21 +436,25 @@ end
 function orthogonalize!!(
         v::T, b::OrthonormalBasis{T}, x::AbstractVector, ::ModifiedGramSchmidt
     ) where {T}
+    s_vec = similar(v, length(b)) ## EXTRA ALLOCATION
     for (i, q) in enumerate(b)
         s = inner(q, v)
         v = add!!(v, q, -s)
-        x[i] = s
+        view(s_vec, i:i) .= s
     end
+    view(x, 1:length(s_vec)) .= collect(s_vec)
     return (v, x)
 end
 function reorthogonalize!!(
         v::T, b::OrthonormalBasis{T}, x::AbstractVector, ::ModifiedGramSchmidt
     ) where {T}
+    s_vec = similar(v, length(b)) ## EXTRA ALLOCATION
     for (i, q) in enumerate(b)
         s = inner(q, v)
         v = add!!(v, q, -s)
-        x[i] += s
+        view(s_vec, i:i) .= s
     end
+    view(x, 1:length(s_vec)) .+= collect(s_vec)
     return (v, x)
 end
 function orthogonalize!!(
@@ -443,7 +469,7 @@ function orthogonalize!!(
     nold = innernorm(v)
     (v, x) = orthogonalize!!(v, b, x, ModifiedGramSchmidt())
     nnew = innernorm(v)
-    while eps(one(nnew)) < nnew < alg.η * nold
+    while _ir_continue(nnew, nold, alg.η)
         nold = nnew
         (v, x) = reorthogonalize!!(v, b, x, ModifiedGramSchmidt())
         nnew = innernorm(v)
@@ -478,7 +504,7 @@ function _orthogonalize!!(
     s = inner(q, v)
     v = add!!(v, q, -s)
     nnew = innernorm(v)
-    while eps(one(nnew)) < nnew < alg.η * nold
+    while _ir_continue(nnew, nold, alg.η)
         nold = nnew
         ds = inner(q, v)
         v = add!!(v, q, -ds)

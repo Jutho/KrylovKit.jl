@@ -158,7 +158,7 @@ function initialize(iter::ArnoldiIterator; verbosity::Int = KrylovDefaults.verbo
         r = add!!(r, v, -dα)
         β = innernorm(r)
     elseif iter.orth isa Union{ClassicalGramSchmidtIR, ModifiedGramSchmidtIR}
-        while eps(one(β)) < β < iter.orth.η * βold
+        while _ir_continue(β, βold, iter.orth.η)
             βold = β
             dα = inner(v, r)
             α += dα

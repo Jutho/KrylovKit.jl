@@ -248,10 +248,10 @@ function golubyerecurrence(f, ρ, V::OrthonormalBasis, β, orth::ClassicalGramSc
     w = add!!(w, V[end - 1], -β)
     w = add!!(w, v, -α)
 
-    ab2 = abs2(α) + abs2(β)
+    β₀ = β
     β = innernorm(w)
-    nold = sqrt(abs2(β) + ab2)
-    while eps(one(β)) < β < orth.η * nold
+    nold = _rootsumabs2(β, α, β₀)
+    while _ir_continue(β, nold, orth.η)
         nold = β
         w, s = orthogonalize!!(w, V, ClassicalGramSchmidt())
         α += s[end]
@@ -266,10 +266,10 @@ function golubyerecurrence(f, ρ, V::OrthonormalBasis, β, orth::ModifiedGramSch
     w = add!!(w, V[end - 1], -β)
 
     w, α = orthogonalize!!(w, v, ModifiedGramSchmidt())
-    ab2 = abs2(α) + abs2(β)
+    β₀ = β
     β = innernorm(w)
-    nold = sqrt(abs2(β) + ab2)
-    while eps(one(β)) < β < orth.η * nold
+    nold = _rootsumabs2(β, α, β₀)
+    while _ir_continue(β, nold, orth.η)
         nold = β
         s = zero(α)
         for q in V

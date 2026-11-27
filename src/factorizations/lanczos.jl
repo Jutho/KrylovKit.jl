@@ -203,7 +203,7 @@ function initialize(iter::LanczosIterator; verbosity::Int = KrylovDefaults.verbo
         r = add!!(r, v, -dα) # should we use real(dα) here?
         β = innernorm(r)
     elseif iter.orth isa Union{ClassicalGramSchmidtIR, ModifiedGramSchmidtIR}
-        while eps(one(β)) < β < iter.orth.η * βold
+        while _ir_continue(β, βold, iter.orth.η)
             βold = β
             dα = inner(v, r)
             α += dα
@@ -343,10 +343,10 @@ function lanczosrecurrence(operator, V::OrthonormalBasis, β, orth::ClassicalGra
     w = add!!(w, V[end - 1], -β)
     w = add!!(w, v, -α)
 
-    ab2 = abs2(α) + abs2(β)
+    β₀ = β
     β = innernorm(w)
-    nold = sqrt(abs2(β) + ab2)
-    while eps(one(β)) < β < orth.η * nold
+    nold = _rootsumabs2(β, α, β₀)
+    while _ir_continue(β, nold, orth.η)
         nold = β
         w, s = orthogonalize!!(w, V, ClassicalGramSchmidt())
         α += s[end]
@@ -360,10 +360,10 @@ function lanczosrecurrence(operator, V::OrthonormalBasis, β, orth::ModifiedGram
     w = add!!(w, V[end - 1], -β)
 
     w, α = orthogonalize!!(w, v, ModifiedGramSchmidt())
-    ab2 = abs2(α) + abs2(β)
+    β₀ = β
     β = innernorm(w)
-    nold = sqrt(abs2(β) + ab2)
-    while eps(one(β)) < β < orth.η * nold
+    nold = _rootsumabs2(β, α, β₀)
+    while _ir_continue(β, nold, orth.η)
         nold = β
         s = zero(α)
         for q in V
