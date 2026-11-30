@@ -6,7 +6,7 @@
         A = rand(T, (n, n))
         A = sqrt(A * A')
         b = rand(T, n)
-        alg = CG(; maxiter = 2n, tol = tolerance(T) * norm(b), verbosity = SILENT_LEVEL) # because of loss of orthogonality, we choose maxiter = 2n
+        alg = KrylovKit.CG(; maxiter = 2n, tol = tolerance(T) * norm(b), verbosity = SILENT_LEVEL) # because of loss of orthogonality, we choose maxiter = 2n
         x, info = @constinferred linsolve(
             wrapop(A, Val(mode)), wrapvec(b, Val(mode));
             ishermitian = true, isposdef = true, maxiter = 2n,
@@ -45,11 +45,11 @@
         x, info = linsolve(wrapop(A, Val(mode)), wrapvec(b, Val(mode)), x, alg)
         @test info.numops == 1
         @test_logs linsolve(wrapop(A, Val(mode)), wrapvec(b, Val(mode)), x, alg)
-        alg = CG(; maxiter = 2n, tol = tolerance(T) * norm(b), verbosity = WARN_LEVEL)
+        alg = KrylovKit.CG(; maxiter = 2n, tol = tolerance(T) * norm(b), verbosity = WARN_LEVEL)
         @test_logs linsolve(wrapop(A, Val(mode)), wrapvec(b, Val(mode)), x, alg)
-        alg = CG(; maxiter = 2n, tol = tolerance(T) * norm(b), verbosity = STARTSTOP_LEVEL)
+        alg = KrylovKit.CG(; maxiter = 2n, tol = tolerance(T) * norm(b), verbosity = STARTSTOP_LEVEL)
         @test_logs (:info,) linsolve(wrapop(A, Val(mode)), wrapvec(b, Val(mode)), x, alg)
-        alg = CG(; maxiter = 2n, tol = tolerance(T) * norm(b), verbosity = SILENT_LEVEL)
+        alg = KrylovKit.CG(; maxiter = 2n, tol = tolerance(T) * norm(b), verbosity = SILENT_LEVEL)
 
         A = rand(T, (n, n))
         A = sqrt(A * A')
