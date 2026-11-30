@@ -27,7 +27,7 @@ const mgsr = ModifiedGramSchmidtIR(η₀)
 # Tests
 # -----
 t = time()
-#=@testset "Krylov factorisations" verbose = true begin
+@testset "Krylov factorisations" verbose = true begin
     include("factorize.jl")
 end
 @testset "Linear problems with linsolve" verbose = true begin
@@ -69,9 +69,11 @@ end
 end
 @testset "block" verbose = true begin
     include("block.jl")
-end=#
-@testset "CUDA + eigsolver" verbose = true begin
-    include("cu_eigsolve.jl")
+end
+if CUDA.functional()
+    @testset "CUDA + eigsolver" verbose = true begin
+        include("cu_eigsolve.jl")
+    end
 end
 t = time() - t
 
