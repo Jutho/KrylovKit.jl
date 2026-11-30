@@ -3,6 +3,9 @@ uuid = "0b1a1467-8014-51b9-945f-bf0ae24f4b77"
 version = "0.10.5"
 authors = ["Jutho Haegeman"]
 
+[workspace]
+projects = ["test", "docs"]
+
 [deps]
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
