@@ -1,7 +1,7 @@
 function linsolve(operator, b, x₀, alg::BiCGStab, a₀::Number = 0, a₁::Number = 1; alg_rrule = alg)
     # Initial function operation and division defines number type
     y₀ = apply(operator, x₀)
-    T = typeof(inner(b, y₀) / norm(b) * one(a₀) * one(a₁))
+    T = typeof(inner(b, y₀) / innernorm(b) * one(a₀) * one(a₁))
     α₀ = convert(T, a₀)
     α₁ = convert(T, a₁)
     # Continue computing r = b - a₀ * x₀ - a₁ * operator(x₀)
@@ -9,7 +9,7 @@ function linsolve(operator, b, x₀, alg::BiCGStab, a₀::Number = 0, a₁::Numb
     r = iszero(α₀) ? r : add!!(r, x₀, -α₀)
     r = add!!(r, y₀, -α₁)
     x = scale!!(zerovector(r), x₀, 1)
-    normr = norm(r)
+    normr = innernorm(r)
     S = typeof(normr)
 
     # Algorithm parameters
@@ -59,7 +59,7 @@ function linsolve(operator, b, x₀, alg::BiCGStab, a₀::Number = 0, a₁::Numb
     xhalf = scale!!(zerovector(x), x, 1)
     xhalf = add!!(xhalf, p, +α) # half step iteration
 
-    normr = norm(s)
+    normr = innernorm(s)
 
     # Check for early return at half step.
     if normr < tol
@@ -68,7 +68,7 @@ function linsolve(operator, b, x₀, alg::BiCGStab, a₀::Number = 0, a₁::Numb
         s = add!!(s, apply(operator, xhalf, α₀, α₁), -1)
         numops += 1
 
-        normr_act = norm(s)
+        normr_act = innernorm(s)
         if normr_act < tol
             if alg.verbosity >= STARTSTOP_LEVEL
                 @info """BiCGStab linsolve converged at iteration $(numiter - 1 / 2):
@@ -92,14 +92,14 @@ function linsolve(operator, b, x₀, alg::BiCGStab, a₀::Number = 0, a₁::Numb
     r = add!!(r, t, -ω) # full step residual
 
     # Check for early return at full step.
-    normr = norm(r)
+    normr = innernorm(r)
     if normr < tol
         # Replace approximate residual with the actual residual.
         r = scale!!(r, b, 1)
         r = add!!(r, apply(operator, x, α₀, α₁), -1)
         numops += 1
 
-        normr_act = norm(r)
+        normr_act = innernorm(r)
         if normr_act < tol
             if alg.verbosity >= STARTSTOP_LEVEL
                 @info """BiCGStab linsolve converged at iteration $(numiter):
@@ -134,7 +134,7 @@ function linsolve(operator, b, x₀, alg::BiCGStab, a₀::Number = 0, a₁::Numb
         xhalf = scale!!(xhalf, x, 1)
         xhalf = add!!(xhalf, p, +α) # half step iteration
 
-        normr = norm(s)
+        normr = innernorm(s)
 
         # Check for return at half step.
         if normr < tol
@@ -143,7 +143,7 @@ function linsolve(operator, b, x₀, alg::BiCGStab, a₀::Number = 0, a₁::Numb
             s = add!!(s, apply(operator, xhalf, α₀, α₁), -1)
             numops += 1
 
-            normr_act = norm(s)
+            normr_act = innernorm(s)
             if normr_act < tol
                 if alg.verbosity >= STARTSTOP_LEVEL
                     @info """BiCGStab linsolve converged at iteration $(numiter - 1 / 2):
@@ -170,14 +170,14 @@ function linsolve(operator, b, x₀, alg::BiCGStab, a₀::Number = 0, a₁::Numb
         r = add!!(r, t, -ω) # full step residual
 
         # Check for return at full step.
-        normr = norm(r)
+        normr = innernorm(r)
         if normr < tol
             # Replace approximate residual with the actual residual.
             r = scale!!(r, b, 1)
             r = add!!(r, apply(operator, x, α₀, α₁), -1)
             numops += 1
 
-            normr_act = norm(r)
+            normr_act = innernorm(r)
             if normr_act < tol
                 if alg.verbosity >= STARTSTOP_LEVEL
                     @info """BiCGStab linsolve converged at iteration $(numiter):

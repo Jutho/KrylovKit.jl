@@ -1,7 +1,7 @@
 function linsolve(operator, b, x₀, alg::GMRES, a₀::Number = 0, a₁::Number = 1; alg_rrule = alg)
     # Initial function operation and division defines number type
     y₀ = apply(operator, x₀)
-    T = typeof(inner(b, y₀) / norm(b) * one(a₀) * one(a₁))
+    T = typeof(inner(b, y₀) / innernorm(b) * one(a₀) * one(a₁))
     α₀ = convert(T, a₀)::T
     α₁ = convert(T, a₁)::T
     # Continue computing r = b - a₀ * x₀ - a₁ * operator(x₀)
@@ -9,7 +9,7 @@ function linsolve(operator, b, x₀, alg::GMRES, a₀::Number = 0, a₁::Number 
     r = iszero(α₀) ? r : add!!(r, x₀, -α₀)
     r = add!!(r, y₀, -α₁)
     x = scale!!(zerovector(r), x₀, 1)
-    β = norm(r)
+    β = innernorm(r)
     S = typeof(β)
 
     # Algorithm parameters
@@ -121,7 +121,7 @@ function linsolve(operator, b, x₀, alg::GMRES, a₀::Number = 0, a₁::Number 
             r = scale!!(r, b, 1)
             r = add!!(r, apply(operator, x, α₀, α₁), -1)
             numops += 1
-            β = norm(r)
+            β = innernorm(r)
             if β < tol
                 if alg.verbosity >= STARTSTOP_LEVEL
                     @info """GMRES linsolve converged at iteration $numiter, step $k:

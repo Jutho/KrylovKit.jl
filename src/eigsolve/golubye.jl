@@ -8,7 +8,7 @@ function geneigsolve(f, x₀, howmany::Int, which::Selector, alg::GolubYe)
     numiter = 1
     ax₀, bx₀ = genapply(f, x₀)
     numops = 1
-    β₀ = norm(x₀)
+    β₀ = innernorm(x₀)
     iszero(β₀) && throw(ArgumentError("initial vector should not have norm zero"))
     xax = inner(x₀, ax₀) / β₀^2
     xbx = inner(x₀, bx₀) / β₀^2
@@ -34,7 +34,7 @@ function geneigsolve(f, x₀, howmany::Int, which::Selector, alg::GolubYe)
     sizehint!(BV, krylovdim + 1)
 
     r, α = orthogonalize!!(r, v, alg.orth) # α should be zero, otherwise ρ was miscalculated
-    β = norm(r)
+    β = innernorm(r)
     converged = 0
 
     values = resize!(Vector{typeof(ρ)}(undef, howmany), 0)
@@ -49,7 +49,7 @@ function geneigsolve(f, x₀, howmany::Int, which::Selector, alg::GolubYe)
     end
     howmany′ = howmany
     while true
-        β = norm(r)
+        β = innernorm(r)
         if β <= tol && K < howmany′
             if alg.verbosity >= WARN_LEVEL
                 _warn_invariant_subspace(K, tol, howmany)
@@ -111,9 +111,9 @@ function geneigsolve(f, x₀, howmany::Int, which::Selector, alg::GolubYe)
                 numops += 1
                 ρ = checkhermitian(inner(v, av)) / checkposdef(inner(v, bv))
                 r = add!!(av, bv, -ρ)
-                β = norm(r)
+                β = innernorm(r)
 
-                if β < tol * norm(z)
+                if β < tol * innernorm(z)
                     converged += 1
                 elseif numiter < maxiter
                     break # in last iteration, keep adding nonconverged vectors up to howmany
@@ -160,12 +160,12 @@ function geneigsolve(f, x₀, howmany::Int, which::Selector, alg::GolubYe)
             fill!(HHB, zero(T))
             K = 1
 
-            invβ = 1 / norm(v)
+            invβ = 1 / innernorm(v)
             v = scale!!(v, invβ)
             bv = scale!!(bv, invβ)
             r = scale!!(r, invβ)
             r, α = orthogonalize!!(r, v, alg.orth) # α should be zero, otherwise ρ was miscalculated
-            β = norm(r)
+            β = innernorm(r)
             push!(V, v)
             HHA[K, K] = real(α)
             push!(BV, bv)
@@ -199,7 +199,7 @@ function golubyerecurrence(f, ρ, V::OrthonormalBasis, β, orth::ClassicalGramSc
 
     w = add!!(w, V[end - 1], -β)
     w = add!!(w, v, -α)
-    β = norm(w)
+    β = innernorm(w)
     return w, α, β, bv
 end
 function golubyerecurrence(f, ρ, V::OrthonormalBasis, β, orth::ModifiedGramSchmidt)
@@ -209,7 +209,7 @@ function golubyerecurrence(f, ρ, V::OrthonormalBasis, β, orth::ModifiedGramSch
     w = add!!(w, V[end - 1], -β)
 
     w, α = orthogonalize!!(w, v, orth)
-    β = norm(w)
+    β = innernorm(w)
     return w, α, β, bv
 end
 function golubyerecurrence(f, ρ, V::OrthonormalBasis, β, orth::ClassicalGramSchmidt2)
@@ -222,7 +222,7 @@ function golubyerecurrence(f, ρ, V::OrthonormalBasis, β, orth::ClassicalGramSc
 
     w, s = orthogonalize!!(w, V, ClassicalGramSchmidt())
     α += s[end]
-    β = norm(w)
+    β = innernorm(w)
     return w, α, β, bv
 end
 function golubyerecurrence(f, ρ, V::OrthonormalBasis, β, orth::ModifiedGramSchmidt2)
@@ -237,7 +237,7 @@ function golubyerecurrence(f, ρ, V::OrthonormalBasis, β, orth::ModifiedGramSch
         w, s = orthogonalize!!(w, q, ModifiedGramSchmidt())
     end
     α += s
-    β = norm(w)
+    β = innernorm(w)
     return w, α, β, bv
 end
 function golubyerecurrence(f, ρ, V::OrthonormalBasis, β, orth::ClassicalGramSchmidtIR)
@@ -248,14 +248,14 @@ function golubyerecurrence(f, ρ, V::OrthonormalBasis, β, orth::ClassicalGramSc
     w = add!!(w, V[end - 1], -β)
     w = add!!(w, v, -α)
 
-    ab2 = abs2(α) + abs2(β)
-    β = norm(w)
-    nold = sqrt(abs2(β) + ab2)
-    while eps(one(β)) < β < orth.η * nold
+    β₀ = β
+    β = innernorm(w)
+    nold = _rootsumabs2(β, α, β₀)
+    while _ir_continue(β, nold, orth.η)
         nold = β
         w, s = orthogonalize!!(w, V, ClassicalGramSchmidt())
         α += s[end]
-        β = norm(w)
+        β = innernorm(w)
     end
     return w, α, β, bv
 end
@@ -266,17 +266,17 @@ function golubyerecurrence(f, ρ, V::OrthonormalBasis, β, orth::ModifiedGramSch
     w = add!!(w, V[end - 1], -β)
 
     w, α = orthogonalize!!(w, v, ModifiedGramSchmidt())
-    ab2 = abs2(α) + abs2(β)
-    β = norm(w)
-    nold = sqrt(abs2(β) + ab2)
-    while eps(one(β)) < β < orth.η * nold
+    β₀ = β
+    β = innernorm(w)
+    nold = _rootsumabs2(β, α, β₀)
+    while _ir_continue(β, nold, orth.η)
         nold = β
         s = zero(α)
         for q in V
             w, s = orthogonalize!!(w, q, ModifiedGramSchmidt())
         end
         α += s
-        β = norm(w)
+        β = innernorm(w)
     end
     return w, α, β, bv
 end

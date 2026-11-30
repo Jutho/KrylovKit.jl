@@ -1,7 +1,7 @@
 function linsolve(operator, b, x₀, alg::CG, a₀::Real = 0, a₁::Real = 1; alg_rrule = alg)
     # Initial function operation and division defines number type
     y₀ = apply(operator, x₀)
-    T = typeof(inner(b, y₀) / norm(b) * one(a₀) * one(a₁))
+    T = typeof(inner(b, y₀) / innernorm(b) * one(a₀) * one(a₁))
     α₀ = convert(T, a₀)
     α₁ = convert(T, a₁)
     # Continue computing r = b - a₀ * x₀ - a₁ * operator(x₀)
@@ -9,7 +9,7 @@ function linsolve(operator, b, x₀, alg::CG, a₀::Real = 0, a₁::Real = 1; al
     r = iszero(α₀) ? r : add!!(r, x₀, -α₀)
     r = add!!(r, y₀, -α₁)
     x = scale!!(zerovector(r), x₀, 1)
-    normr = norm(r)
+    normr = innernorm(r)
     S = typeof(normr)
 
     # Algorithm parameters
@@ -37,7 +37,7 @@ function linsolve(operator, b, x₀, alg::CG, a₀::Real = 0, a₁::Real = 1; al
     α = ρ / inner(p, q)
     x = add!!(x, p, +α)
     r = add!!(r, q, -α)
-    normr = norm(r)
+    normr = innernorm(r)
     ρold = ρ
     ρ = normr^2
     β = ρ / ρold
@@ -65,11 +65,11 @@ function linsolve(operator, b, x₀, alg::CG, a₀::Real = 0, a₁::Real = 1; al
         α = ρ / inner(p, q)
         x = add!!(x, p, α)
         r = add!!(r, q, -α)
-        normr = norm(r)
+        normr = innernorm(r)
         if normr < tol # recompute to account for buildup of floating point errors
             r = scale!!(r, b, 1)
             r = add!!(r, apply(operator, x, α₀, α₁), -1)
-            normr = norm(r)
+            normr = innernorm(r)
             ρ = normr^2
             β = zero(β) # restart CG
         else

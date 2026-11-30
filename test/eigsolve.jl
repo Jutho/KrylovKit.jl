@@ -684,7 +684,7 @@ end
     BlockV = KrylovKit.Block(V)
     @test D[1:eig_num] ≈ D_true[1:eig_num]
     @test KrylovKit.block_inner(BlockV, BlockV) ≈ I
-    @test findmax([norm(Aip(V[i]) - D[i] * V[i]) for i in 1:eig_num])[1] < tolerance(T)
+    @test findmax([innernorm(Aip(V[i]) - D[i] * V[i]) for i in 1:eig_num])[1] < tolerance(T)
 end
 
 # with the same krylovdim, BlockLanczos has lower accuracy with the size of block larger than 1.
@@ -763,13 +763,13 @@ end
             verbosity = SILENT_LEVEL
         )
         values, _, _ = eigsolve(wrapop(A, Val(mode)), x₀, n, :SR, alg)
-        error1 = norm(values[1:n1] - values0[1:n1])
+        error1 = innernorm(values[1:n1] - values0[1:n1])
         alg_shrink = BlockLanczos(;
             krylovdim = 3 * n ÷ 2, maxiter = 2, tol = 1.0e-12,
             verbosity = SILENT_LEVEL
         )
         values_shrink, _, _ = eigsolve(wrapop(A, Val(mode)), x₀, n, :SR, alg_shrink)
-        error2 = norm(values_shrink[1:n1] - values0[1:n1])
+        error2 = innernorm(values_shrink[1:n1] - values0[1:n1])
         @test error2 < error1
     end
 end

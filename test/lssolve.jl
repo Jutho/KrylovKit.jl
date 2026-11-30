@@ -18,7 +18,7 @@
         ) # no reorthogonalization
         r = b - A * unwrapvec(x)
         @test unwrapvec(info.residual) ≈ r
-        @test info.normres ≈ norm(A' * r)
+        @test info.normres ≈ innernorm(A' * r)
         @test info.converged == 0
         @test_logs lssolve(
             wrapop(A, Val(mode)), wrapvec(b, Val(mode)); maxiter = 3,
@@ -96,7 +96,7 @@ end
 
         r = b - A * unwrapvec(x)
         @test info.converged > 0
-        @test norm(A' * r) < 5 * tol # there seems to be some loss of precision in the computation of the convergence measure
+        @test innernorm(A' * r) < 5 * tol # there seems to be some loss of precision in the computation of the convergence measure
 
         if mode == :vector && T <: Complex
             A = rand(T, (2 * N, N)) .- one(T) / 2

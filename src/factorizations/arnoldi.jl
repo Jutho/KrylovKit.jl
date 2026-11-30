@@ -135,11 +135,11 @@ end
 function initialize(iter::ArnoldiIterator; verbosity::Int = KrylovDefaults.verbosity[])
     # initialize without using eltype
     x₀ = iter.x₀
-    β₀ = norm(x₀)
+    β₀ = innernorm(x₀)
     iszero(β₀) && throw(ArgumentError("initial vector should not have norm zero"))
     Ax₀ = apply(iter.operator, x₀)
     α = inner(x₀, Ax₀) / (β₀ * β₀)
-    T = typeof(α) # scalar type of the Rayleigh quotient
+    T = scalartype(α) # scalar type of the Rayleigh quotient
     # this line determines the vector type that we will henceforth use
     # vector scalar type can be different from `T`, e.g. for real inner products
     v = add!!(scale(Ax₀, zero(α)), x₀, 1 / β₀)
@@ -148,26 +148,26 @@ function initialize(iter::ArnoldiIterator; verbosity::Int = KrylovDefaults.verbo
     else
         r = scale!!(Ax₀, 1 / β₀)
     end
-    βold = norm(r)
+    βold = innernorm(r)
     r = add!!(r, v, -α)
-    β = norm(r)
+    β = innernorm(r)
     # possibly reorthogonalize
     if iter.orth isa Union{ClassicalGramSchmidt2, ModifiedGramSchmidt2}
         dα = inner(v, r)
         α += dα
         r = add!!(r, v, -dα)
-        β = norm(r)
+        β = innernorm(r)
     elseif iter.orth isa Union{ClassicalGramSchmidtIR, ModifiedGramSchmidtIR}
-        while eps(one(β)) < β < iter.orth.η * βold
+        while _ir_continue(β, βold, iter.orth.η)
             βold = β
             dα = inner(v, r)
             α += dα
             r = add!!(r, v, -dα)
-            β = norm(r)
+            β = innernorm(r)
         end
     end
     V = OrthonormalBasis([v])
-    H = T[α, β]
+    H = T[convert(scalartype(α), α), convert(scalartype(β), β)]
     if verbosity > EACHITERATION_LEVEL
         @info "Arnoldi initiation at dimension 1: subspace normres = $(normres2string(β))"
     end
@@ -184,10 +184,10 @@ function initialize!(
     end
     H = empty!(state.H)
 
-    V[1] = scale!!(V[1], x₀, 1 / norm(x₀))
+    V[1] = scale!!(V[1], x₀, 1 / innernorm(x₀))
     w = apply(iter.operator, V[1])
     r, α = orthogonalize!!(w, V[1], iter.orth)
-    β = norm(r)
+    β = innernorm(r)
     state.k = 1
     push!(H, α, β)
     state.r = r
@@ -241,5 +241,5 @@ function arnoldirecurrence!!(
     )
     w = apply(operator, last(V))
     r, h = orthogonalize!!(w, V, h, orth)
-    return r, norm(r)
+    return r, innernorm(r)
 end

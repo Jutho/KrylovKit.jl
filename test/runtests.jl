@@ -6,6 +6,7 @@ using LinearAlgebra, SparseArrays
 using KrylovKit
 using KrylovKit: SILENT_LEVEL, WARN_LEVEL, STARTSTOP_LEVEL, EACHITERATION_LEVEL
 using VectorInterface
+using CUDA
 
 include("testsetup.jl")
 using ..TestSetup
@@ -68,6 +69,11 @@ end
 end
 @testset "block" verbose = true begin
     include("block.jl")
+end
+if CUDA.functional()
+    @testset "CUDA + eigsolver" verbose = true begin
+        include("cu_eigsolve.jl")
+    end
 end
 t = time() - t
 
