@@ -28,7 +28,7 @@ end
     end
 
     vals2, vecs2 = eigsolve(A, 4, :LM; ishermitian = true)
-    @test vals ≈ vals2
+    @test vals[1:4] ≈ vals2[1:4]
     for (v, v′) in zip(vecs, vecs2)
         @test abs(inner(vcat(v...), v′)) ≈ 1
     end

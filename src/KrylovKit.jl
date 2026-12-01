@@ -25,7 +25,6 @@ using VectorInterface: add!!
 using LinearAlgebra
 using Printf
 using Random
-using PackageExtensionCompat
 const IndexRange = AbstractRange{Int}
 
 export linsolve, reallinsolve, lssolve, reallssolve
@@ -62,7 +61,6 @@ enable_threads() = set_num_threads(Base.Threads.nthreads())
 disable_threads() = set_num_threads(1)
 
 function __init__()
-    @require_extensions
     set_num_threads(Base.Threads.nthreads())
     return nothing
 end
