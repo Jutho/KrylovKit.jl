@@ -186,44 +186,45 @@ function _gmresdr_deflate!(fact::ArnoldiFactorization, y, gs, α₀, α₁, defl
     m = length(fact)
     T = eltype(y)
     H = Matrix{T}(rayleighquotient(fact))
+    G = Matrix(α₀ * I, size(H))
+    G .+= α₁ .* H
     h = normres(fact)
-    G = α₁ * H + α₀ * I
     g = α₁ * h
 
     # 1. harmonic Ritz values: eigenvalues of the Hessenberg matrix G + |g|² G⁻ᴴ eₘ eₘᵀ
     F = lu(G'; check = false)
     issuccess(F) || return 0
-    f = zeros(T, m)
-    f[m] = one(T)
+    f = Vector{T}(rayleighextension(fact))
     LinearAlgebra.ldiv!(F, f)
     M = copy(G)
     view(M, :, m) .+= abs2(g) .* f
     M, Q, vals = hschur!(M, Matrix{T}(I, m, m))
     select = fill(false, m)
-    select[view(sortperm(vals; by = abs), 1:deflationdim)] .= true
-    for i in 1:(m - 1) # keep 2x2 blocks of a real Schur form together
-        if !iszero(M[i + 1, i]) && select[i] != select[i + 1]
-            select[i] = select[i + 1] = count(select) < m - 1
-        end
+    keep = view(sortperm(vals; by = abs), 1:deflationdim)
+    if !iszero(M[keep[end]+1, keep[end]])
+        keep = view(keep, 1:(deflationdim - 1))
     end
-    k = count(select)
+    k = length(keep)
     k == 0 && return 0
+    select[keep] .= true
     M, Q, = partitionschur!(M, Q, select)
     U = view(Q, :, 1:k)
 
     # 2. residual direction
     w = vcat(-conj(g) .* f, one(T))
     wm = view(w, 1:m)
-    for _ in 1:2
-        wm .-= U * (U' * wm)
-    end
-    w ./= norm(w)
+    Udw = U' * wm
+    mul!(wm, U, Udw, -1, 1)
+    # second orthogonalization
+    mul!(Udw, U', wm)
+    mul!(wm, U, Udw, -1, 1)
+    w = normalize!(w)
 
     # 3. projected Hessenberg matrix, restored to Arnoldi form
     HU = H * U
     Hk = zeros(T, k + 1, k + 1)
-    Hk[1:k, 1:k] = U' * HU
-    hk = HU' * wm .+ (w[m + 1] * h) .* conj.(view(U, m, :))
+    mul!(view(Hk, 1:k, 1:k), U', HU)
+    hk = mul!((w[m + 1] * h) .* conj.(view(U, m, :)), HU', wm, +1, +1)
     _restorearnoldiform!(U, Hk, hk, k)
 
     # 4. residual coordinates, basis and factorization
@@ -232,7 +233,7 @@ function _gmresdr_deflate!(fact::ArnoldiFactorization, y, gs, α₀, α₁, defl
     for i in m:-1:1
         lmul!(gs[i]', z)
     end
-    y[1:k] = U' * view(z, 1:m)
+    mul!(view(y, 1:k), U', view(z, 1:m))
     y[k + 1] = dot(w, z)
 
     V = basis(fact)
