@@ -201,7 +201,7 @@ function _gmresdr_deflate!(fact::ArnoldiFactorization, y, gs, α₀, α₁, defl
     M, Q, vals = hschur!(M, Matrix{T}(I, m, m))
     select = fill(false, m)
     keep = view(sortperm(vals; by = abs), 1:deflationdim)
-    if !iszero(M[keep[end]+1, keep[end]])
+    if keep[end] < m && !iszero(M[keep[end] + 1, keep[end]])
         keep = view(keep, 1:(deflationdim - 1))
     end
     k = length(keep)
