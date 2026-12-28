@@ -211,3 +211,37 @@ end
         @test A * w2 ≈ -v₁
     end
 end
+
+@testset "Arnoldi - expintegrator unbalanced augmented matrix" begin
+    @testset for (T, b, c) in (
+            (Float64, 0.02, -2.0e-30),
+            (Float64, 0.02, -2.0e-40),
+            (ComplexF64, 0.02, -2.0e-40),
+            (ComplexF64, 0.02, -2.0e-42),
+            (Float32, 0.02f0, -2.0f-41),
+            (Float32, 0.02f0, -2.0f-42),
+            (ComplexF32, 0.02f0, -2.0f-41),
+            (ComplexF32, 0.02f0, -2.0f-42),
+        )
+        A = T[
+            0 0 0 0
+            1 0 0 0
+            0 b 0 0
+            1 0 c 0
+        ]
+        x = T[1, 0, 0, 0]
+        y_exact = exp(A) * x
+        y, info = exponentiate(A, one(T), x)
+        @test info.converged == 1
+        @test y ≈ y_exact rtol = 10 * eps(real(T))
+
+        # Also exercise p = 2 (full (1:K, K+1:K+p+1) rescaling and J_p invariance).
+        u0 = T[0, 0, 0, 1]
+        y1 = T[1, 0, 0, 0]
+        y2 = T[0, 1, 0, 1]
+        yp_exact = exp(A) * u0 + ϕ(A, y1, 1) + ϕ(A, y2, 2)
+        yp, infop = expintegrator(A, one(T), u0, y1, y2)
+        @test infop.converged == 1
+        @test yp ≈ yp_exact rtol = 10 * eps(real(T))
+    end
+end
