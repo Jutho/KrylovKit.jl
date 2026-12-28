@@ -134,7 +134,8 @@ function linselector(
         tol::Real = max(atol, rtol * norm(b)),
         orth = KrylovDefaults.orth,
         verbosity::Int = KrylovDefaults.verbosity[],
-        deflationdim::Int = 0
+        deflationdim::Int = 0,
+        alg_rrule = nothing
     )
     if (T <: Real && issymmetric) || ishermitian
         if isposdef
@@ -165,7 +166,8 @@ function linselector(
         tol::Real = max(atol, rtol * norm(b)),
         orth = KrylovDefaults.orth,
         verbosity::Int = KrylovDefaults.verbosity[],
-        deflationdim::Int = 0
+        deflationdim::Int = 0,
+        alg_rrule = nothing
     )
     if (T <: Real && issymmetric) || ishermitian
         if isposdef
