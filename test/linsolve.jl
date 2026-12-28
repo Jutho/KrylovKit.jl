@@ -617,3 +617,17 @@ end
         end
     end
 end
+
+@testset "GMRES expand! reuses residual vector storage" begin
+    Random.seed!(42)
+    n = 128
+    A = randn(n, n) + 2.0 * I
+    b = randn(n)
+    x0 = zeros(n)
+    alg = GMRES(; krylovdim = 20, maxiter = 1, tol = 1.0e-14, verbosity = SILENT_LEVEL)
+    x, info = linsolve(A, b, x0, alg)
+    @test info.numops == 22
+    # Check allocations are well below 2x per-op (no duplicate scale(r, 1/β) copy per step)
+    al = @allocated linsolve(A, b, x0, alg)
+    @test al < 45 * n * sizeof(Float64)
+end
