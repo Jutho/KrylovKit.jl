@@ -401,3 +401,12 @@ end
         end
     end
 end
+
+@testset "BiArnoldiIterator iteration protocol" begin
+    A = [2.0 0.0; 0.0 3.0]
+    v = [1.0, 0.0]
+    iter = KrylovKit.BiArnoldiIterator(A, v, v)
+    states = collect(iter)
+    @test length(states) == 1
+    @test minimum(normres(first(states))) < eps(Float64)
+end
