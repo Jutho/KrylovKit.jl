@@ -162,7 +162,7 @@ function unproject_linear_multithreaded!(
     if n == 0
         return β == 1 ? y : β == 0 ? zerovector!(y) : scale!(y, β)
     end
-    let m = m, n = n, y = y, x = x, b = b, blocksize = prevpow(2, div(BLOCKSIZE, n))
+    let m = m, n = n, y = y, x = x, b = b, blocksize = prevpow(2, max(1, div(BLOCKSIZE, n)))
         @sync for II in splitrange(1:blocksize:m, get_num_threads())
             Threads.@spawn for I in $II
                 unproject_linear_kernel!(y, b, x, I:min(I + blocksize - 1, m), α, β, r)
@@ -241,7 +241,7 @@ end
     if n == 0
         return b
     end
-    let m = m, n = n, y = y, x = x, b = b, blocksize = prevpow(2, div(BLOCKSIZE, n))
+    let m = m, n = n, y = y, x = x, b = b, blocksize = prevpow(2, max(1, div(BLOCKSIZE, n)))
         @sync for II in splitrange(1:blocksize:m, get_num_threads())
             Threads.@spawn for I in $II
                 @inbounds begin
@@ -327,7 +327,7 @@ function basistransform_linear_multithreaded!(
     m == length(b) || throw(DimensionMismatch())
     K = length(b[1])
 
-    blocksize = prevpow(2, div(BLOCKSIZE, m))
+    blocksize = prevpow(2, max(1, div(BLOCKSIZE, m)))
     let b2 = [similar(b[1]) for j in 1:n], K = K, m = m, n = n
         @sync for II in splitrange(1:blocksize:K, get_num_threads())
             Threads.@spawn for I in $II

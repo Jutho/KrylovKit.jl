@@ -86,3 +86,15 @@ end
         @test schur2eigvals(T2) ≈ w[p]
     end
 end
+
+@testset "OrthonormalBasis multithreaded linear kernels with n > BLOCKSIZE" begin
+    nb = KrylovKit.BLOCKSIZE + 1
+    b = OrthonormalBasis([Float64[1.0, 0.0] for _ in 1:nb])
+    x = ones(Float64, nb)
+    y = zeros(Float64, 2)
+    @test KrylovKit.unproject_linear_multithreaded!(y, b, x, true, false, Base.OneTo(nb)) ≈ Float64[nb, 0.0]
+    KrylovKit.rank1update_linear_multithreaded!(b, Float64[0.0, 1.0], x, true, true, Base.OneTo(nb))
+    @test b[1] ≈ Float64[1.0, 1.0]
+    b_t = KrylovKit.basistransform_linear_multithreaded!(OrthonormalBasis([Float64[1.0] for _ in 1:nb]), ones(Float64, nb, 1))
+    @test b_t[1] ≈ Float64[nb]
+end
