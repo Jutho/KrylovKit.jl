@@ -41,7 +41,7 @@ function linsolve(operator, b, x₀, alg::GMRES, a₀::Number = 0, a₁::Number 
 
     iter = ArnoldiIterator(operator, r, alg.orth)
     fact = initialize(iter; verbosity = SILENT_LEVEL)
-    sizehint!(fact, alg.krylovdim)
+    sizehint!(fact, alg.krylovdim + 1)
     numops += 1 # start applies operator once
     y[1] = β
     y[2] = zero(T)
