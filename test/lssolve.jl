@@ -131,3 +131,26 @@ end
         end
     end
 end
+
+mutable struct _SkipPushOp
+    k::Int
+    skip_until::Int
+end
+(_op::_SkipPushOp)(x, ::Val{false}) = ((_op.k += 1) <= _op.skip_until ? [1.0, 1.0e-8, 0.0] : [x[1], 1.0, 0.0])
+(_op::_SkipPushOp)(x, ::Val{true}) = [x[1], x[2], x[3]]
+
+@testset "LSMR ring-buffer indexing after skipped basis push" begin
+    # When an iteration skips pushing to V (α <= tol or β <= tol) before termination,
+    # subsequent reorthogonalization and insertion must index by length(V), not numiter.
+    x, info = lssolve(
+        _SkipPushOp(0, 1), [1.0e12, 0.0, 0.0],
+        LSMR(; krylovdim = 4, maxiter = 10, tol = 1.0e-6, orth = ClassicalGramSchmidt(), verbosity = SILENT_LEVEL),
+    )
+    @test info.converged == 1 && all(isfinite, x)
+    # Also verify a second skip-push case with krylovdim = 3
+    x2, info2 = lssolve(
+        _SkipPushOp(0, 3), [1.0e12, 0.0, 0.0],
+        LSMR(; krylovdim = 3, maxiter = 10, tol = 1.0e-6, orth = ClassicalGramSchmidt(), verbosity = SILENT_LEVEL),
+    )
+    @test info2.converged == 1 && all(isfinite, x2)
+end
