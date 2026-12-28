@@ -44,7 +44,7 @@ function Base.iterate(iter::BiArnoldiIterator)
 end
 function Base.iterate(iter::BiArnoldiIterator, state)
     nr = normres(state)
-    if minimum(nr) < eps(typeof(nr))
+    if minimum(nr) < eps(typeof(minimum(nr)))
         return nothing
     else
         state = expand!(iter, deepcopy(state))
