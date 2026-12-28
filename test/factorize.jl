@@ -401,3 +401,14 @@ end
         end
     end
 end
+
+@testset "GKLIterator initialize! write-back for out-of-place vectors" begin
+    A = randn(4, 3)
+    u1 = randn(4)
+    u2 = randn(4)
+    iter1 = GKLIterator(wrapop(A, Val(:outplace)), wrapvec(u1, Val(:outplace)))
+    fact = initialize(iter1)
+    iter2 = GKLIterator(wrapop(A, Val(:outplace)), wrapvec(u2, Val(:outplace)))
+    initialize!(iter2, fact)
+    @test unwrapvec(basis(fact, Val(:U))[1]) ≈ u2 / norm(u2)
+end
