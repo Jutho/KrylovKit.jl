@@ -617,3 +617,13 @@ end
         end
     end
 end
+
+@testset "linselector and linsolve accept alg_rrule keyword" begin
+    A = [2.0 0.1; -0.1 3.0]
+    b = [1.0, -2.0]
+    rrule_alg = GMRES(; tol = 1.0e-12, verbosity = SILENT_LEVEL)
+    x1, info1 = linsolve(A, b; tol = 1.0e-10, verbosity = SILENT_LEVEL, alg_rrule = rrule_alg)
+    @test info1.converged > 0 && A * x1 ≈ b
+    x2, info2 = linsolve(v -> A * v, b, zero(b); tol = 1.0e-10, verbosity = SILENT_LEVEL, alg_rrule = rrule_alg)
+    @test info2.converged > 0 && A * x2 ≈ b
+end
