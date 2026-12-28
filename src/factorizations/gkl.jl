@@ -226,6 +226,7 @@ function initialize!(
     βs = empty!(state.βs)
 
     u = scale!!(U[1], iter.u₀, 1 / norm(iter.u₀))
+    U[1] = u
     v = apply_adjoint(iter.operator, u)
     α = norm(v)
     v = scale!!(v, inv(α))
