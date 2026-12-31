@@ -99,9 +99,8 @@ function expintegrator(A, t::Number, u₀, us...; kwargs...)
 end
 
 function expintegrator(A, t::Number, u::Tuple, alg::Union{Lanczos, Arnoldi})
-    length(u) == 1 && return expintegrator(A, t, (u[1], zerovector(u[1])), alg)
-
-    p = length(u) - 1
+    @assert !isempty(u)
+    p = max(1, length(u) - 1)
 
     # process initial vector and determine result type
     u₀ = first(u)
@@ -144,19 +143,19 @@ function expintegrator(A, t::Number, u::Tuple, alg::Union{Lanczos, Arnoldi})
     w = Vector{typeof(w₀)}(undef, p + 1)
     w[1] = w₀
     # reuse the result of apply computed earlier:
-    w[2] = scale!!(zerovector(w₀), Au₀, one(T))
+    w[2] = typeof(Au₀) === typeof(w₀) && Au₀ !== u₀ && Au₀ !== w₀ ?
+        Au₀ : scale!!(zerovector(w₀), Au₀, one(T))
     for j in 1:p
         if j > 1
             w[j + 1] = apply(A, w[j])
             numops += 1
         end
         lfac = 1
-        for l in 0:(p - j)
+        for l in 0:(length(u) - 1 - j)
             w[j + 1] = add!!(w[j + 1], u[j + l + 1], (sgn * τ₀)^l / lfac)
             lfac *= l + 1
         end
     end
-    v = zerovector(w₀)
     β = norm(w[p + 1])
     if β < η && p == 1
         if alg.verbosity >= STARTSTOP_LEVEL
@@ -164,7 +163,6 @@ function expintegrator(A, t::Number, u::Tuple, alg::Union{Lanczos, Arnoldi})
         end
         return w₀, ConvergenceInfo(1, nothing, β, 0, numops)
     end
-    v = scale!!(v, w[p + 1], 1 / β)
 
     # initialize iterator
     if alg isa Lanczos
@@ -290,7 +288,7 @@ function expintegrator(A, t::Number, u::Tuple, alg::Union{Lanczos, Arnoldi})
                 w[j + 1] = apply(A, w[j])
                 numops += 1
                 lfac = 1
-                for l in 0:(p - j)
+                for l in 0:(length(u) - 1 - j)
                     w[j + 1] = add!!(w[j + 1], u[j + l + 1], (sgn * τ₀)^l / lfac)
                     lfac *= l + 1
                 end
@@ -302,7 +300,6 @@ function expintegrator(A, t::Number, u::Tuple, alg::Union{Lanczos, Arnoldi})
                 end
                 return w₀, ConvergenceInfo(1, nothing, β, numiter, numops)
             end
-            v = scale!!(v, w[p + 1], 1 / β)
 
             if alg.verbosity >= EACHITERATION_LEVEL
                 timestring = @sprintf("%.2e", τ₀)
