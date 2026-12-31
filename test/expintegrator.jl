@@ -211,3 +211,43 @@ end
         @test A * w2 ≈ -v₁
     end
 end
+
+@testset "expintegrator - homogeneous tuple, aliasing, and zero-iter fixed point" begin
+    @testset for (T, t) in (
+            (Float64, -10.0im), # promotes Float64 -> ComplexF64 (typeof(Au₀) !== typeof(w₀))
+            (ComplexF64, -10.0im), # same type (typeof(Au₀) === typeof(w₀), reuses Au₀)
+        )
+        A = randn(T, (N, N)) / (2 * sqrt(N))
+        u₀ = rand(T, N)
+        u₀_orig = copy(u₀)
+        for (H, alg) in (
+                ((A + A') / 2, Lanczos(; krylovdim = 10, maxiter = 100, tol = tolerance(T))),
+                (A, Arnoldi(; krylovdim = 10, maxiter = 100, tol = tolerance(T))),
+            )
+            # length(u) == 1 must match length(u) == 2 with explicit zero forcing (with restarts)
+            w1, info1 = @constinferred expintegrator(H, t, (u₀,), alg)
+            w2, info2 = @constinferred expintegrator(H, t, (u₀, zero(u₀)), alg)
+            @test info1.converged > 0 && info1.numiter > 1
+            @test w1 == w2
+            @test info1 == info2
+            @test u₀ == u₀_orig
+
+            # 0-iteration fixed point when A * u₀ == 0
+            Z = zeros(T, N, N)
+            wz, infoz = @constinferred expintegrator(Z, t, (u₀,), alg)
+            @test infoz.converged > 0 && infoz.numiter == 0
+            @test wz == u₀_orig
+            @test u₀ == u₀_orig
+        end
+
+        # Operator returning u₀ on the initial apply (Au₀ === u₀) must not mutate u₀
+        # (subsequent calls copy, as LanczosIterator requires apply outputs not to alias x₀)
+        alg = Lanczos(; krylovdim = 5, maxiter = 100, tol = tolerance(T))
+        op = x -> x === u₀ ? x : copy(x)
+        wid, infoid = @constinferred expintegrator(op, t, (u₀,), alg)
+        @test infoid.converged > 0
+        @test wid ≈ exp(t) * u₀_orig
+        @test u₀ == u₀_orig
+    end
+    @test_throws AssertionError expintegrator(zeros(2, 2), 1.0, (), Lanczos())
+end
